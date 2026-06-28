@@ -1,6 +1,6 @@
 Package: ravel
 Title: AI Copilot for R Analysis Workflows in 'RStudio'
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: 
     person("Markuss", "Saule", , "markusstomas@gmail.com", role = c("aut", "cre", "cph"))
 Description: An AI copilot for R users in 'RStudio' and Posit workflows with
@@ -25,8 +25,8 @@ Config/testthat/edition: 3
 Config/Needs/website: pkgdown
 Config/Needs/release: devtools, rcmdcheck, roxygen2
 NeedsCompilation: no
-Packaged: 2026-03-31 15:56:01 UTC; saule
+Packaged: 2026-06-28 17:37:23 UTC; saule
 Author: Markuss Saule [aut, cre, cph]
 Maintainer: Markuss Saule <markusstomas@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-04-03 20:30:02 UTC
+Date/Publication: 2026-06-28 18:00:02 UTC
