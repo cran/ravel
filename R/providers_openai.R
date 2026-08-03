@@ -1,5 +1,5 @@
 ravel_openai_models <- function() {
-  c("gpt-5.5", "gpt-5.4", "gpt-5.3-codex", "gpt-4.1")
+  c("gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-4.1")
 }
 
 ravel_openai_extract_text <- function(content) {
@@ -48,6 +48,33 @@ ravel_openai_responses_input <- function(messages) {
   paste(lines, collapse = "\n\n")
 }
 
+ravel_openai_responses_request <- function(api_key, body) {
+  httr2::request("https://api.openai.com/v1/responses") |>
+    httr2::req_headers(
+      Authorization = paste("Bearer", api_key),
+      `Content-Type` = "application/json"
+    ) |>
+    httr2::req_body_json(body)
+}
+
+ravel_openai_response <- function(parsed, model, tools) {
+  actions <- ravel_mcp_approval_actions(
+    parsed,
+    model = parsed$model %||% model,
+    tools = tools
+  )
+  text <- ravel_openai_resp_text(parsed)
+  approval_message <- ravel_mcp_approval_message(actions)
+  content <- paste(c(text, approval_message)[nzchar(c(text, approval_message))], collapse = "\n\n")
+
+  list(
+    model = parsed$model %||% model,
+    content = content,
+    actions = actions,
+    raw = parsed
+  )
+}
+
 ravel_openai_chat_comps <- function(api_key, messages, context, model) {
   payload_messages <- ravel_normalize_messages(messages, context)
 
@@ -92,23 +119,80 @@ ravel_openai_api_responses <- function(api_key, messages, context, model, settin
     body$tools <- tools
   }
 
-  req <- httr2::request("https://api.openai.com/v1/responses") |>
-    httr2::req_headers(
-      Authorization = paste("Bearer", api_key),
-      `Content-Type` = "application/json"
-    ) |>
-    httr2::req_body_json(body)
+  req <- ravel_openai_responses_request(api_key, body)
 
   resp <- ravel_perform_request(req, "OpenAI")
   parsed <- httr2::resp_body_json(resp, simplifyVector = FALSE)
+  response <- ravel_openai_response(parsed, model, tools)
 
   list(
     provider = "openai",
     auth_mode = "api_key",
     api_mode = "responses",
-    model = parsed$model %||% model,
-    content = ravel_openai_resp_text(parsed),
-    raw = parsed
+    model = response$model,
+    content = response$content,
+    actions = response$actions,
+    raw = response$raw
+  )
+}
+
+ravel_openai_mcp_approval_body <- function(action, approve) {
+  if (!inherits(action, "ravel_action") || !identical(action$type, "mcp_approval")) {
+    cli::cli_abort("`action` must be an MCP approval action.")
+  }
+
+  approval_requests <- action$payload$approval_requests %||% list()
+  if (!length(approval_requests)) {
+    cli::cli_abort("The MCP approval action has no approval requests to continue.")
+  }
+
+  tools <- ravel_mcp_tools(action$payload$tools %||% list())
+  list(
+    model = action$model,
+    tools = tools,
+    previous_response_id = action$payload$response_id,
+    input = lapply(approval_requests, function(request) {
+      list(
+        type = "mcp_approval_response",
+        approve = isTRUE(approve),
+        approval_request_id = request$approval_request_id
+      )
+    })
+  )
+}
+
+ravel_openai_mcp_continue <- function(action, approve) {
+  api_key <- ravel_get_secret("openai", "api_key")
+  if (is.null(api_key)) {
+    cli::cli_abort("OpenAI API key not configured for the MCP approval response.")
+  }
+
+  body <- ravel_openai_mcp_approval_body(action, approve)
+  approval_requests <- action$payload$approval_requests
+  tools <- body$tools
+
+  req <- ravel_openai_responses_request(api_key, body)
+  resp <- ravel_perform_request(req, "OpenAI")
+  parsed <- httr2::resp_body_json(resp, simplifyVector = FALSE)
+  response <- ravel_openai_response(parsed, action$model, tools)
+
+  list(
+    success = TRUE,
+    provider_response = list(
+      provider = "openai",
+      auth_mode = "api_key",
+      api_mode = "responses",
+      model = response$model,
+      content = response$content,
+      actions = response$actions,
+      raw = response$raw
+    ),
+    mcp = list(
+      approved = isTRUE(approve),
+      response_id = action$payload$response_id,
+      approval_request_ids = vapply(approval_requests, `[[`, character(1), "approval_request_id"),
+      next_response_id = parsed$id %||% NULL
+    )
   )
 }
 
@@ -228,7 +312,7 @@ ravel_provider_openai <- function() {
     name = "openai",
     label = "OpenAI",
     auth_modes = c("api_key", "codex_cli"),
-    default_model = ravel_read_settings()$default_models$openai %||% "gpt-5.5",
+    default_model = ravel_read_settings()$default_models$openai %||% "gpt-5.6-sol",
     models = ravel_openai_models(),
     capabilities = list(
       code_generation = TRUE,

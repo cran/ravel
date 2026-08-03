@@ -25,7 +25,7 @@ ravel_new_action <- function(type,
         "action_",
         format(Sys.time(), "%Y%m%d%H%M%S"),
         "_",
-        substr(ravel_hash_text(label), 1L, 8L)
+        substr(ravel_hash_text(paste(label, stats::runif(1L), sep = "::")), 1L, 12L)
       ),
       type = type,
       label = label,
@@ -147,5 +147,6 @@ ravel_approve_action <- function(action) {
 ravel_reject_action <- function(action) {
   action$status <- "rejected"
   ravel_stage_action(action)
+  ravel_log_action(action, outcome = list(success = TRUE, decision = "rejected"))
   action
 }

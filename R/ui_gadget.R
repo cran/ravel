@@ -116,6 +116,17 @@ ravel_context_with_preview <- function(context, pending_action = NULL, preview_t
   context
 }
 
+ravel_action_preview_text <- function(action) {
+  if (is.null(action)) {
+    return("")
+  }
+  if (identical(action$type, "mcp_approval")) {
+    return(ravel_mcp_approval_message(list(action)))
+  }
+
+  action$payload$code %||% action$payload$text %||% ""
+}
+
 ravel_context_basis_html <- function(context) {
   document <- context$document %||% list()
   project <- context$project %||% list()
@@ -498,7 +509,7 @@ ravel_launch_chat_gadget <- function() {
             ),
             shiny::fluidRow(
               shiny::column(
-                width = 4,
+                width = 3,
                 shiny::actionButton(
                   "send",
                   "Send To Ravel",
@@ -506,12 +517,17 @@ ravel_launch_chat_gadget <- function() {
                 )
               ),
               shiny::column(
-                width = 4,
+                width = 3,
                 shiny::actionButton("run_code", "Run Preview")
               ),
               shiny::column(
-                width = 4,
+                width = 3,
                 shiny::actionButton("insert_code", "Insert Preview")
+              ),
+              shiny::column(
+                width = 3,
+                shiny::actionButton("approve_mcp", "Approve MCP", class = "btn-primary"),
+                shiny::actionButton("reject_mcp", "Reject MCP")
               )
             ),
             shiny::div(
@@ -519,7 +535,7 @@ ravel_launch_chat_gadget <- function() {
               shiny::div(class = "ravel-preview-label", "Action Preview"),
               shiny::div(
                 class = "ravel-preview-note",
-                "Generated code or drafted content appears here before you run or insert anything."
+                "Generated code and remote MCP call details appear here before Ravel acts."
               ),
               shiny::textAreaInput(
                 "code_preview",
@@ -539,9 +555,23 @@ ravel_launch_chat_gadget <- function() {
     rv <- shiny::reactiveValues(
       messages = list(),
       pending_action = NULL,
+      pending_actions = list(),
       last_context = NULL,
       is_waiting = FALSE
     )
+    set_pending_actions <- function(actions = list()) {
+      rv$pending_actions <- actions
+      rv$pending_action <- if (length(actions)) actions[[1]] else NULL
+      shiny::updateTextAreaInput(
+        session,
+        "code_preview",
+        value = ravel_action_preview_text(rv$pending_action)
+      )
+    }
+    advance_pending_action <- function(new_actions = list()) {
+      remaining <- if (length(rv$pending_actions) > 1L) rv$pending_actions[-1] else list()
+      set_pending_actions(c(new_actions, remaining))
+    }
     context_refresh_nonce <- shiny::reactiveVal(0L)
     live_context <- shiny::reactive({
       input$context_sources
@@ -633,7 +663,7 @@ ravel_launch_chat_gadget <- function() {
 
     shiny::observeEvent(input$clear_history, {
       rv$messages <- list()
-      rv$pending_action <- NULL
+      set_pending_actions()
       rv$is_waiting <- FALSE
       state <- ravel_runtime_state()
       state$chat_history <- list()
@@ -709,16 +739,21 @@ ravel_launch_chat_gadget <- function() {
       rv$messages <- c(rv$messages, list(turn$message))
 
       if (length(turn$actions)) {
-        rv$pending_action <- turn$actions[[1]]
-        preview_text <- turn$actions[[1]]$payload$code %||% turn$actions[[1]]$payload$text %||% ""
-        shiny::updateTextAreaInput(session, "code_preview", value = preview_text)
+        set_pending_actions(turn$actions)
       } else {
-        rv$pending_action <- NULL
+        set_pending_actions()
       }
     })
 
     shiny::observeEvent(input$run_code, {
       code <- input$code_preview %||% ""
+      if (identical(rv$pending_action$type %||% "", "mcp_approval")) {
+        shiny::showNotification(
+          "Review this remote MCP call with Approve MCP or Reject MCP.",
+          type = "warning"
+        )
+        return()
+      }
       if (!nzchar(trimws(code))) {
         shiny::showNotification("No staged code is available.", type = "warning")
         return()
@@ -750,11 +785,19 @@ ravel_launch_chat_gadget <- function() {
         rv$messages,
         list(list(role = "system", content = paste("Execution result:\n", output_text)))
       )
+      advance_pending_action()
       shiny::showNotification("Code executed through Ravel.", type = "message")
     })
 
     shiny::observeEvent(input$insert_code, {
       code <- input$code_preview %||% ""
+      if (identical(rv$pending_action$type %||% "", "mcp_approval")) {
+        shiny::showNotification(
+          "Remote MCP arguments cannot be inserted as code.",
+          type = "warning"
+        )
+        return()
+      }
       if (!nzchar(trimws(code))) {
         shiny::showNotification("No staged text is available.", type = "warning")
         return()
@@ -768,9 +811,42 @@ ravel_launch_chat_gadget <- function() {
       if (inherits(result, "error")) {
         shiny::showNotification(conditionMessage(result), type = "error", duration = NULL)
       } else {
+        advance_pending_action()
         shiny::showNotification("Inserted into the active document.", type = "message")
       }
     })
+
+    respond_to_mcp <- function(approve) {
+      action <- rv$pending_action
+      if (is.null(action) || !identical(action$type, "mcp_approval")) {
+        shiny::showNotification("No remote MCP call is waiting for review.", type = "warning")
+        return()
+      }
+
+      rv$is_waiting <- TRUE
+      turn <- tryCatch(
+        ravel_complete_mcp_approval(action, approve = approve),
+        error = function(e) e
+      )
+      rv$is_waiting <- FALSE
+
+      if (inherits(turn, "error")) {
+        shiny::showNotification(conditionMessage(turn), type = "error", duration = NULL)
+        return()
+      }
+
+      rv$messages <- c(rv$messages, list(turn$message))
+      advance_pending_action(turn$actions)
+      notification <- if (isTRUE(approve)) {
+        "MCP call approved and continued."
+      } else {
+        "MCP call rejected and continued."
+      }
+      shiny::showNotification(notification, type = "message")
+    }
+
+    shiny::observeEvent(input$approve_mcp, respond_to_mcp(TRUE))
+    shiny::observeEvent(input$reject_mcp, respond_to_mcp(FALSE))
 
     shiny::observeEvent(input$done, {
       shiny::stopApp(invisible(NULL))
@@ -959,20 +1035,44 @@ ravel_launch_settings_gadget <- function() {
         provider_name(),
         openai = shiny::tagList(
           shiny::passwordInput("openai_key", "OpenAI API key", value = ""),
+          shiny::textAreaInput(
+            "openai_mcp_tools_json",
+            "Remote MCP servers (JSON, optional)",
+            value = ravel_mcp_tools_to_json(ravel_read_settings()$openai_mcp_tools %||% list()),
+            rows = 8,
+            width = "100%"
+          ),
           shiny::helpText(
             "Leave this blank if you prefer the official Codex CLI sign-in path.",
             paste(
               "The saved auth mode controls whether Ravel prefers API requests,",
               "Codex CLI, or auto fallback."
+            ),
+            paste(
+              "Remote MCP servers must use HTTPS. Ravel shows each tool call and its",
+              "arguments for approval before data is sent; use require_approval: never only",
+              "for a server and data flow you have already reviewed."
             )
           )
         ),
         gemini = shiny::tagList(
           shiny::passwordInput("gemini_key", "Gemini API key", value = ""),
-          shiny::passwordInput("gemini_token", "Gemini bearer token", value = ""),
+          shiny::passwordInput(
+            "gemini_token",
+            "Externally managed Gemini OAuth access token",
+            value = ""
+          ),
+          shiny::textInput(
+            "gemini_user_project",
+            "Google Cloud user project (required with OAuth access token)",
+            value = ravel_gemini_user_project()
+          ),
           shiny::helpText(
-            "Use the API key for the simplest setup. Bearer token support is reserved",
-            "for official OAuth-style flows."
+            paste(
+              "Use an auth or appropriately restricted Gemini API key for the simplest setup.",
+              "For OAuth, obtain and refresh the access token with an official Google flow;",
+              "Ravel sends it with the required Google Cloud user-project header."
+            )
           )
         ),
         anthropic = shiny::tagList(
@@ -1001,6 +1101,15 @@ ravel_launch_settings_gadget <- function() {
         modes <- ravel_get_setting("provider_auth_modes", default = list())
         modes$openai <- input$openai_auth_mode %||% "auto"
         ravel_set_setting("provider_auth_modes", modes)
+        mcp_tools <- tryCatch(
+          ravel_mcp_tools_from_json(input$openai_mcp_tools_json %||% ""),
+          error = function(e) e
+        )
+        if (inherits(mcp_tools, "error")) {
+          shiny::showNotification(conditionMessage(mcp_tools), type = "error", duration = NULL)
+          return()
+        }
+        ravel_set_setting("openai_mcp_tools", mcp_tools)
       }
 
       if (nzchar(trimws(input$openai_key %||% ""))) {
@@ -1011,6 +1120,9 @@ ravel_launch_settings_gadget <- function() {
       }
       if (nzchar(trimws(input$gemini_token %||% ""))) {
         ravel_set_bearer_token("gemini", trimws(input$gemini_token), persist = input$persist)
+      }
+      if (identical(selected_provider, "gemini")) {
+        ravel_set_setting("gemini_user_project", trimws(input$gemini_user_project %||% ""))
       }
       if (nzchar(trimws(input$anthropic_key %||% ""))) {
         ravel_set_api_key("anthropic", trimws(input$anthropic_key), persist = input$persist)

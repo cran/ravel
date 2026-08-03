@@ -203,6 +203,13 @@ ravel_response_to_actions <- function(text, provider = NULL, model = NULL) {
   actions
 }
 
+ravel_response_actions <- function(response, provider, model) {
+  c(
+    response$actions %||% list(),
+    ravel_response_to_actions(response$content %||% "", provider = provider, model = model)
+  )
+}
+
 ravel_append_chat_history <- function(history, entries) {
   state <- ravel_runtime_state()
   state$chat_history <- c(history, entries)
@@ -258,11 +265,46 @@ ravel_chat_turn <- function(prompt,
 
   list(
     message = assistant_entry,
-    actions = ravel_response_to_actions(
-      response$content,
-      provider = provider_name,
-      model = assistant_entry$model
-    ),
+    actions = ravel_response_actions(response, provider_name, assistant_entry$model),
     raw = response
+  )
+}
+
+ravel_complete_mcp_approval <- function(action, approve) {
+  if (!inherits(action, "ravel_action") || !identical(action$type, "mcp_approval")) {
+    cli::cli_abort("`action` must be an MCP approval action.")
+  }
+
+  action <- if (isTRUE(approve)) {
+    ravel_approve_action(action)
+  } else {
+    ravel_reject_action(action)
+  }
+  result <- ravel_apply_action(action)
+  response <- result$provider_response %||% list()
+  model <- response$model %||% action$model
+  entry <- list(
+    role = "assistant",
+    content = response$content %||% "",
+    provider = "openai",
+    model = model
+  )
+
+  ravel_append_chat_history(ravel_runtime_state()$chat_history, list(entry))
+  ravel_log_event(
+    "mcp_approval_resolved",
+    list(
+      action_id = action$id,
+      approved = isTRUE(approve),
+      model = model,
+      response_hash = ravel_hash_text(entry$content),
+      response_preview = ravel_trim_text(entry$content, 500L)
+    )
+  )
+
+  list(
+    message = entry,
+    actions = ravel_response_actions(response, "openai", model),
+    raw = result
   )
 }

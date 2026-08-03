@@ -20,5 +20,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Markuss Saule \email{markusstomas@gmail.com} [copyright holder]
 
+Authors:
+\itemize{
+  \item Markuss Saule \email{markusstomas@gmail.com} [copyright holder]
+}
+
 }
 \keyword{internal}

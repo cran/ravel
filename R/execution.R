@@ -64,13 +64,27 @@ ravel_apply_action <- function(action,
     cli::cli_abort("`action` must inherit from `ravel_action`.")
   }
 
-  if (!approve && !identical(action$status, "approved")) {
+  is_mcp_approval <- identical(action$type, "mcp_approval")
+  approved_or_rejected <- if (is_mcp_approval) {
+    action$status %in% c("approved", "rejected")
+  } else {
+    identical(action$status, "approved")
+  }
+  if (!approve && !approved_or_rejected) {
     cli::cli_abort(c(
       "Action has not been approved.",
-      "i" = "Use {.fun ravel_approve_action} or set `approve = TRUE`."
+      "i" = if (is_mcp_approval) {
+        paste(
+          "Use {.fun ravel_approve_action} or {.fun ravel_reject_action}",
+          "before responding to the MCP server."
+        )
+      } else {
+        "Use {.fun ravel_approve_action} or set `approve = TRUE`."
+      }
     ))
   }
 
+  mcp_approved <- is_mcp_approval && (isTRUE(approve) || identical(action$status, "approved"))
   action$status <- "running"
   ravel_stage_action(action)
 
@@ -90,6 +104,10 @@ ravel_apply_action <- function(action,
     draft_quarto = {
       list(success = TRUE, text = action$payload$text)
     },
+    mcp_approval = ravel_openai_mcp_continue(
+      action,
+      approve = mcp_approved
+    ),
     cli::cli_abort("Unsupported action type: {.val {action$type}}.")
   )
 
@@ -99,7 +117,18 @@ ravel_apply_action <- function(action,
   if (!is.null(result$output)) {
     ravel_console_append(c(result$output, result$messages, result$warnings, result$error))
   }
-  ravel_log_action(action, outcome = result)
+  log_outcome <- result
+  if (is_mcp_approval) {
+    provider_response <- result$provider_response %||% list()
+    log_outcome <- list(
+      success = isTRUE(result$success),
+      mcp = result$mcp %||% list(),
+      response_hash = ravel_hash_text(provider_response$content %||% ""),
+      response_preview = ravel_trim_text(provider_response$content %||% "", 500L),
+      follow_up_approval_count = length(provider_response$actions %||% list())
+    )
+  }
+  ravel_log_action(action, outcome = log_outcome)
   result
 }
 

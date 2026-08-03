@@ -1,6 +1,6 @@
 Package: ravel
 Title: AI Copilot for R Analysis Workflows in 'RStudio'
-Version: 0.1.2
+Version: 0.1.4
 Authors@R: 
     person("Markuss", "Saule", , "markusstomas@gmail.com", role = c("aut", "cre", "cph"))
 Description: An AI copilot for R users in 'RStudio' and Posit workflows with
@@ -14,7 +14,6 @@ URL: https://github.com/msaule/ravel, https://msaule.github.io/ravel/
 BugReports: https://github.com/msaule/ravel/issues
 Language: en-US
 Encoding: UTF-8
-RoxygenNote: 7.3.3
 Depends: R (>= 4.2.0)
 Imports: cli, digest, httr2, jsonlite, miniUI, rstudioapi, shiny,
         stats, tibble, tools, utils
@@ -24,9 +23,10 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown
 Config/Needs/release: devtools, rcmdcheck, roxygen2
+Config/roxygen2/version: 8.0.0
 NeedsCompilation: no
-Packaged: 2026-06-28 17:37:23 UTC; saule
+Packaged: 2026-08-03 02:18:57 UTC; saule
 Author: Markuss Saule [aut, cre, cph]
 Maintainer: Markuss Saule <markusstomas@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-06-28 18:00:02 UTC
+Date/Publication: 2026-08-03 02:40:02 UTC

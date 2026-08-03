@@ -142,7 +142,10 @@ ravel_doctor <- function() {
       paste("Install or use", ravel_copilot_login_command(), "for official Copilot auth."),
       "Use the setup assistant to sign in with Codex CLI or save an OpenAI API key.",
       "Use the setup assistant to run Copilot login or provide a supported GitHub token.",
-      "Save a Gemini API key or bearer token in the setup assistant.",
+      paste(
+        "Save a Gemini API key, or an externally managed OAuth access token plus",
+        "Google Cloud user project."
+      ),
       "Save an Anthropic API key in the setup assistant.",
       "Finish one provider setup path, then launch ravel_chat_addin()."
     )
