@@ -1,3 +1,32 @@
+# ravel 0.2.0
+
+- Resolved Git roots relative to R's native working directory, preserving context
+  when Windows Git reports POSIX drive paths such as `/d/temp/...`.
+- Kept Git stderr diagnostics separate from repository paths, status, and diffs,
+  fixing context collection on hosts where Git emits tracing or configuration notices.
+
+- Added local data health reports, before/after comparisons, equality-join audits,
+  and reusable validation code from explicitly selected rules.
+- Added computed lm/glm diagnostics, optional model predictions and contrasts,
+  structured ggplot summaries, and approved plot exports and image attachments.
+- Added fresh-process reproducible examples with optional synthetic data and
+  bounded reduction, static reproducibility checks, targets inspection, and profiling.
+- Added execution-backed Quarto result references and input-fingerprint checks.
+- Added selected line patches, stale-file checks, and session-scoped undo for
+  Ravel-managed file writes and exports.
+- Added schema-only context by default, column and object exclusions,
+  .ravelignore support, best-effort credential masking, and outgoing-context review.
+- Added explicit project decisions and cited local documentation retrieval.
+- Added a loopback-only Ollama adapter, local model capability discovery,
+  provider-reported token usage, and estimates using user-supplied prices.
+- Added background chat with cancellation, streaming on implemented API transports,
+  safe Markdown rendering, and an analysis-tool preview menu in the chat addin.
+- Fixed GLM diagnostic dispatch and stopped action IDs from consuming R random numbers.
+- Bound approvals to reviewed action contents and required fresh approval before replay.
+- Rejected interrupted streams and preserved UTF-8 text across stream chunks.
+- Passed CLI prompts as literal process arguments and kept tokens out of command lines.
+- Kept analysis integrations optional and provider tests independent of live services.
+
 # ravel 0.1.4
 
 - Prevented automated checks and non-interactive sessions from opening the

@@ -8,25 +8,32 @@ ravel_git_run <- function(args, root = NULL) {
     cmd_args <- c("-C", root, cmd_args)
   }
 
-  output <- tryCatch(
-    system2("git", cmd_args, stdout = TRUE, stderr = TRUE),
-    error = function(e) structure(conditionMessage(e), status = 1L)
+  result <- tryCatch(
+    processx::run("git", cmd_args, error_on_status = FALSE, timeout = 10,
+      windows_hide_window = TRUE, encoding = "UTF-8", cleanup_tree = TRUE
+    ),
+    error = function(e) list(status = 1L, stdout = "", stderr = conditionMessage(e))
   )
 
   list(
-    ok = identical(attr(output, "status", exact = TRUE) %||% 0L, 0L),
-    status = attr(output, "status", exact = TRUE) %||% 0L,
-    output = trimws(output)
+    ok = identical(result$status, 0L),
+    status = result$status,
+    output = strsplit(result$stdout, "\r?\n")[[1]],
+    stderr = strsplit(result$stderr, "\r?\n")[[1]]
   )
 }
 
 ravel_git_repo_root <- function(root = NULL) {
-  result <- ravel_git_run(c("rev-parse", "--show-toplevel"), root = root)
-  if (!isTRUE(result$ok) || !length(result$output) || !nzchar(result$output[[1]])) {
+  result <- ravel_git_run(c("rev-parse", "--is-inside-work-tree", "--show-cdup"), root = root)
+  if (!isTRUE(result$ok) || !length(result$output) || result$output[[1]] != "true") {
     return(NULL)
   }
 
-  ravel_normalize_path(result$output[[1]])
+  # MSYS Git can report POSIX drive paths that native Windows R cannot resolve.
+  # Resolve Git's relative path against the native directory we passed to it.
+  directory <- if (is.null(root) || !nzchar(root)) getwd() else root
+  relative <- if (length(result$output) >= 2L) result$output[[2]] else ""
+  ravel_normalize_path(file.path(directory, if (nzchar(relative)) relative else "."))
 }
 
 ravel_git_branch <- function(repo_root) {
@@ -90,7 +97,26 @@ ravel_git_diff_excerpt <- function(repo_root,
 
   relative_path <- ravel_relative_path(path %||% "", repo_root)
   if (!is.null(relative_path)) {
+    if (ravel_path_ignored(path, repo_root)) {
+      return(NULL)
+    }
     args <- c(args, "--", relative_path)
+  } else {
+    changed <- ravel_git_run(c("diff", if (isTRUE(staged)) "--cached", "--name-only"),
+      root = repo_root
+    )
+    if (!isTRUE(changed$ok)) {
+      return(NULL)
+    }
+    allowed <- changed$output[!vapply(file.path(repo_root, changed$output),
+                                ravel_path_ignored, logical(1),
+                                root = repo_root
+                              )]
+    allowed <- utils::head(allowed[nzchar(allowed)], 20L)
+    if (!length(allowed)) {
+      return(NULL)
+    }
+    args <- c(args, "--", allowed)
   }
 
   result <- ravel_git_run(args, root = repo_root)

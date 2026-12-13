@@ -87,6 +87,7 @@ ravel_gemini_chat <- function(messages, context, model, settings) {
     model = model,
     system_instruction = system_prompt,
     input = ravel_gemini_input(input_messages),
+    generation_config = list(max_output_tokens = settings$max_output_tokens %||% 1500L),
     # Ravel retains the local conversation history itself and does not ask
     # Gemini to store this interaction server-side.
     store = FALSE

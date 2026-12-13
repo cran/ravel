@@ -403,10 +403,11 @@ diagnostics I should run before I trust it.</p>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; Model type: lm.</span></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; Formula: mpg ~ wt * am.</span></span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; The model explains about 83.3% of the observed variance (R-squared = 0.833).</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; Term `am` has a positive association (estimate = 14.878) with statistical evidence at the 0.05 level.</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; Term `wt:am` has a negative association (estimate = -5.298) with statistical evidence at the 0.05 level.</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; Term `wt` has a negative association (estimate = -3.786) with statistical evidence at the 0.05 level.</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; Interaction terms are present (wt:am), so main effects should be interpreted conditionally.</span></span></code></pre></div>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; Term `wt` has a negative association (estimate = -3.786) (standard error = 0.786; p = 4.55e-05).</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; Term `am` has a positive association (estimate = 14.878) (standard error = 4.264; p = 0.00162).</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; Term `wt:am` has a negative association (estimate = -5.298) (standard error = 1.445; p = 0.00102).</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; Interaction terms are present (wt:am), so main effects should be interpreted conditionally.</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; Coefficients are on the model&#39;s link scale where applicable; magnitudes depend on predictor units and do not rank importance. Associations alone do not establish causation. Check uncertainty and model assumptions.</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>ravel<span class="sc">::</span><span class="fu">ravel_suggest_diagnostics</span>(fit)</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Inspect residuals versus fitted values for non-linearity and heteroskedasticity.&quot;   </span></span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [2] &quot;Review a Q-Q plot of residuals for heavy tails or strong departures from normality.&quot;</span></span>
@@ -428,10 +429,11 @@ sections without leaving the IDE.</p>
 #&gt; Model type: lm.
 #&gt; Formula: mpg ~ wt * am.
 #&gt; The model explains about 83.3% of the observed variance (R-squared = 0.833).
-#&gt; Term `am` has a positive association (estimate = 14.878) with statistical evidence at the 0.05 level.
-#&gt; Term `wt:am` has a negative association (estimate = -5.298) with statistical evidence at the 0.05 level.
-#&gt; Term `wt` has a negative association (estimate = -3.786) with statistical evidence at the 0.05 level.
-#&gt; Interaction terms are present (wt:am), so main effects should be interpreted conditionally.</code></pre>
+#&gt; Term `wt` has a negative association (estimate = -3.786) (standard error = 0.786; p = 4.55e-05).
+#&gt; Term `am` has a positive association (estimate = 14.878) (standard error = 4.264; p = 0.00162).
+#&gt; Term `wt:am` has a negative association (estimate = -5.298) (standard error = 1.445; p = 0.00102).
+#&gt; Interaction terms are present (wt:am), so main effects should be interpreted conditionally.
+#&gt; Coefficients are on the model&#39;s link scale where applicable; magnitudes depend on predictor units and do not rank importance. Associations alone do not establish causation. Check uncertainty and model assumptions.</code></pre>
 <p>For a more diagnostics-heavy turn:</p>
 <blockquote>
 <p>Draft a Quarto diagnostics section for this model, summarize the main
@@ -447,10 +449,11 @@ caveats, and include a chunk for the checks I should run next.</p>
 #&gt; Model type: lm.
 #&gt; Formula: mpg ~ wt * am.
 #&gt; The model explains about 83.3% of the observed variance (R-squared = 0.833).
-#&gt; Term `am` has a positive association (estimate = 14.878) with statistical evidence at the 0.05 level.
-#&gt; Term `wt:am` has a negative association (estimate = -5.298) with statistical evidence at the 0.05 level.
-#&gt; Term `wt` has a negative association (estimate = -3.786) with statistical evidence at the 0.05 level.
+#&gt; Term `wt` has a negative association (estimate = -3.786) (standard error = 0.786; p = 4.55e-05).
+#&gt; Term `am` has a positive association (estimate = 14.878) (standard error = 4.264; p = 0.00162).
+#&gt; Term `wt:am` has a negative association (estimate = -5.298) (standard error = 1.445; p = 0.00102).
 #&gt; Interaction terms are present (wt:am), so main effects should be interpreted conditionally.
+#&gt; Coefficients are on the model&#39;s link scale where applicable; magnitudes depend on predictor units and do not rank importance. Associations alone do not establish causation. Check uncertainty and model assumptions.
 #&gt; 
 #&gt; Suggested checks:
 #&gt; - Inspect residuals versus fitted values for non-linearity and heteroskedasticity.

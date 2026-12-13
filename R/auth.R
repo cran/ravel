@@ -15,6 +15,11 @@ ravel_default_settings <- function() {
     ),
     openai_mcp_tools = list(),
     gemini_user_project = NULL,
+    ollama_url = "http://127.0.0.1:11434",
+    ollama_model = "",
+    max_output_tokens = 1500L,
+    max_request_cost = NULL,
+    model_prices = list(),
     context_defaults = list(
       selection = TRUE,
       file = TRUE,
@@ -457,8 +462,7 @@ ravel_openai_auth_status <- function() {
 
 ravel_api_key_auth_status <- function(provider) {
   configured <- !is.null(ravel_get_secret(provider, "api_key"))
-  label <- switch(
-    provider,
+  label <- switch(provider,
     gemini = "Gemini API key",
     anthropic = "Anthropic API key",
     paste(provider, "API key")
@@ -477,10 +481,9 @@ ravel_api_key_auth_status <- function(provider) {
 #'
 #' @return A named list describing auth configuration.
 #' @export
-ravel_auth_status <- function(provider = c("openai", "copilot", "gemini", "anthropic")) {
+ravel_auth_status <- function(provider = c("openai", "copilot", "gemini", "anthropic", "ollama")) {
   provider <- match.arg(provider)
-  status <- switch(
-    provider,
+  status <- switch(provider,
     openai = ravel_openai_auth_status(),
     copilot = ravel_copilot_auth_status(),
     gemini = {
@@ -508,7 +511,12 @@ ravel_auth_status <- function(provider = c("openai", "copilot", "gemini", "anthr
         key
       }
     },
-    anthropic = ravel_api_key_auth_status("anthropic")
+    anthropic = ravel_api_key_auth_status("anthropic"),
+    ollama = list(
+      configured = nzchar(ravel_get_setting("ollama_model", "")),
+      available = TRUE, mode = "local", verified = FALSE,
+      detail = "Local model setting only; use Verify Provider to contact Ollama."
+    )
   )
   c(list(provider = provider), status)
 }
@@ -550,11 +558,11 @@ ravel_set_bearer_token <- function(provider = c("gemini"), token, persist = TRUE
 #'
 #' @return A list describing the supported login action.
 #' @export
-ravel_login <- function(provider = c("openai", "copilot", "gemini", "anthropic"), mode = NULL) {
+ravel_login <- function(provider = c("openai", "copilot", "gemini", "anthropic", "ollama"),
+                        mode = NULL) {
   provider <- match.arg(provider)
 
-  switch(
-    provider,
+  switch(provider,
     openai = {
       chosen <- mode %||% "codex_cli"
       login_command <- ravel_codex_login_command()
@@ -596,6 +604,13 @@ ravel_login <- function(provider = c("openai", "copilot", "gemini", "anthropic")
         "and set GEMINI_USER_PROJECT. Ravel does not initiate or refresh Google OAuth."
       )
     ),
+    ollama = list(
+      provider = "ollama", mode = "local", supported = TRUE, command = NULL,
+      detail = paste(
+        "Set ollama_model to an installed local model.",
+        "Ravel does not download models or fall back to cloud models."
+      )
+    ),
     anthropic = list(
       provider = provider,
       mode = "api_key",
@@ -612,8 +627,12 @@ ravel_login <- function(provider = c("openai", "copilot", "gemini", "anthropic")
 #'
 #' @return Invisibly `TRUE`.
 #' @export
-ravel_logout <- function(provider = c("openai", "copilot", "gemini", "anthropic")) {
+ravel_logout <- function(provider = c("openai", "copilot", "gemini", "anthropic", "ollama")) {
   provider <- match.arg(provider)
+  if (provider == "ollama") {
+    ravel_set_setting("ollama_model", "")
+    return(invisible(TRUE))
+  }
   ravel_clear_secret(provider, "api_key")
   ravel_clear_secret(provider, "token")
   invisible(TRUE)

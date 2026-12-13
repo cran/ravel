@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Analysis workflows and support boundaries</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Analysis workflows and support
+boundaries</h1>
+
+
+
+<p>Ravel 0.2.0 adds focused analysis tools without running generated
+code in the background. Read-only helpers compute the requested
+summaries. Code execution, file changes, profiling, and fresh-session
+runs use the existing staged-action workflow. A child R process is not
+an operating-system sandbox.</p>
+<div id="data-and-models" class="section level2">
+<h2>Data and models</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>before <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">id =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">value =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="cn">NA</span>, <span class="dv">7</span>))</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>after <span class="ot">&lt;-</span> <span class="fu">transform</span>(before, <span class="at">value =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">7</span>))</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">ravel_compare_data</span>(before, after, <span class="at">keys =</span> <span class="st">&quot;id&quot;</span>)<span class="sc">$</span>columns<span class="sc">$</span>value</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt; $before</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt; $before$class</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;numeric&quot;</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co">#&gt; $before$missing</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; $before$distinct</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; $before$nonfinite</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; $before$range</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; [1] 3 7</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; $before$levels</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt; NULL</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; $after</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; $after$class</span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co">#&gt; [1] &quot;numeric&quot;</span></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="co">#&gt; $after$missing</span></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a><span class="co">#&gt; $after$distinct</span></span>
+<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a><span class="co">#&gt; $after$nonfinite</span></span>
+<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a><span class="co">#&gt; $after$range</span></span>
+<span id="cb1-38"><a href="#cb1-38" tabindex="-1"></a><span class="co">#&gt; [1] 3 7</span></span>
+<span id="cb1-39"><a href="#cb1-39" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-40"><a href="#cb1-40" tabindex="-1"></a><span class="co">#&gt; $after$levels</span></span>
+<span id="cb1-41"><a href="#cb1-41" tabindex="-1"></a><span class="co">#&gt; NULL</span></span>
+<span id="cb1-42"><a href="#cb1-42" tabindex="-1"></a><span class="fu">ravel_data_health</span>(before, <span class="at">keys =</span> <span class="st">&quot;id&quot;</span>)<span class="sc">$</span>duplicate_keys</span>
+<span id="cb1-43"><a href="#cb1-43" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a><span class="fu">ravel_join_audit</span>(before, <span class="fu">data.frame</span>(<span class="at">id =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>)), <span class="at">by =</span> <span class="st">&quot;id&quot;</span>)</span>
+<span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a><span class="co">#&gt; $rows_x</span></span>
+<span id="cb1-46"><a href="#cb1-46" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb1-47"><a href="#cb1-47" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-48"><a href="#cb1-48" tabindex="-1"></a><span class="co">#&gt; $rows_y</span></span>
+<span id="cb1-49"><a href="#cb1-49" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb1-50"><a href="#cb1-50" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-51"><a href="#cb1-51" tabindex="-1"></a><span class="co">#&gt; $duplicate_keys_x</span></span>
+<span id="cb1-52"><a href="#cb1-52" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb1-53"><a href="#cb1-53" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-54"><a href="#cb1-54" tabindex="-1"></a><span class="co">#&gt; $duplicate_keys_y</span></span>
+<span id="cb1-55"><a href="#cb1-55" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb1-56"><a href="#cb1-56" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-57"><a href="#cb1-57" tabindex="-1"></a><span class="co">#&gt; $unmatched_x</span></span>
+<span id="cb1-58"><a href="#cb1-58" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb1-59"><a href="#cb1-59" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-60"><a href="#cb1-60" tabindex="-1"></a><span class="co">#&gt; $unmatched_y</span></span>
+<span id="cb1-61"><a href="#cb1-61" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb1-62"><a href="#cb1-62" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-63"><a href="#cb1-63" tabindex="-1"></a><span class="co">#&gt; $expected_left_rows</span></span>
+<span id="cb1-64"><a href="#cb1-64" tabindex="-1"></a><span class="co">#&gt; [1] 4</span></span>
+<span id="cb1-65"><a href="#cb1-65" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-66"><a href="#cb1-66" tabindex="-1"></a><span class="co">#&gt; $na_matches</span></span>
+<span id="cb1-67"><a href="#cb1-67" tabindex="-1"></a><span class="co">#&gt; [1] &quot;na&quot;</span></span></code></pre></div>
+<p>Capture before and after objects around an approved transformation.
+Comparisons report dimensions, schema, missingness, groups, and repeated
+keys; they do not infer which rows should be deleted. Join audits
+support equality joins on atomic columns, including explicit missing-key
+matching, without materializing all matching pairs. Local helpers
+inspect the complete supplied frames; select bounded inputs for very
+large data.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">ravel_validation_code</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">value =</span> <span class="fu">list</span>(<span class="at">not_missing =</span> <span class="cn">TRUE</span>, <span class="at">min =</span> <span class="dv">0</span>)),</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">object =</span> <span class="st">&quot;after&quot;</span>, <span class="at">keys =</span> <span class="st">&quot;id&quot;</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;local({\n  x &lt;- get(\&quot;after\&quot;, inherits = TRUE)\n  stopifnot(\&quot;value\&quot; %in% names(x))\n  stopifnot(!anyNA(x[[\&quot;value\&quot;]]))\n  stopifnot(all(x[[\&quot;value\&quot;]] &gt;= 0, na.rm = TRUE))\n  stopifnot(all(\&quot;id\&quot; %in% names(x)))\n  stopifnot(!anyDuplicated(x[\&quot;id\&quot;]))\n})&quot;</span></span></code></pre></div>
+<p>Validation code reflects rules supplied by the user, not assumptions
+inferred as facts. Missingness, observed ranges, and distinct counts
+support that decision.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(mpg <span class="sc">~</span> wt <span class="sc">+</span> hp, <span class="at">data =</span> mtcars)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">ravel_diagnose_model</span>(fit)<span class="sc">$</span>computed</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; $n</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; [1] 32</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; $rank</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; $residual_df</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; [1] 29</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; $aliased_terms</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; $influential_count</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; [1] 4</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; $high_leverage_count</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; $thresholds</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; $thresholds$cooks</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; [1] 0.125</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; $thresholds$leverage</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; [1] 0.1875</span></span></code></pre></div>
+<p>Computed diagnostics initially support <code>lm</code> and
+<code>glm</code>. Influence thresholds are screening heuristics, and
+extreme fitted probabilities do not prove separation.
+<code>extended = TRUE</code> uses optional <code>performance</code>
+checks. Recommended diagnostic plots remain explicitly marked as not
+executed.</p>
+<p><code>ravel_model_effects(fit, newdata, variables = NULL)</code> uses
+optional <code>marginaleffects</code>. Supply the prediction population
+explicitly. Results are on the response scale, with confidence intervals
+and equal row weights when averaging; model comparisons do not establish
+causation.</p>
+</div>
+<div id="fresh-sessions-and-reproducibility" class="section level2">
+<h2>Fresh sessions and reproducibility</h2>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>action <span class="ot">&lt;-</span> <span class="fu">ravel_stage_reprex</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="st">&quot;data$value + &#39;bad input&#39;&quot;</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">data =</span> <span class="fu">list</span>(<span class="at">data =</span> before), <span class="at">synthetic =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">error_pattern =</span> <span class="st">&quot;non-numeric argument&quot;</span>, <span class="at">reduce =</span> <span class="cn">TRUE</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>action<span class="sc">$</span>payload<span class="sc">$</span>code</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">ravel_apply_action</span>(<span class="fu">ravel_approve_action</span>(action))</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">cat</span>(result<span class="sc">$</span>report)</span></code></pre></div>
+<p>Example data is included only when explicitly supplied. Synthetic
+data replaces values deterministically, may change the error, and is not
+an anonymization guarantee. Reduction tries removing top-level
+expressions, requires a literal expected error, and stops after 20
+attempts or the process timeout. Code can still affect files and network
+services; reduction can execute it repeatedly.</p>
+<p><code>ravel_reproducibility_check()</code> reads scripts and
+<code>renv.lock</code> without sourcing project files. It reports
+version drift, absolute-path indicators, workspace loads,
+environment-changing calls, and seed calls. Static checks cannot prove
+reproducibility; use a staged clean-session example to verify a specific
+script.</p>
+<p><code>ravel_targets_context()</code> reads an existing store through
+optional <code>targets</code>. To inspect current dependencies and
+outdated targets, review the action from
+<code>ravel_stage_targets_inspection()</code>: this operation sources
+the pipeline definition after approval. It does not automatically
+rebuild or rewrite the pipeline.</p>
+<p><code>ravel_stage_profile(code, alternative)</code> profiles reviewed
+self-contained code in a child process and compares final returned
+values with <code>all.equal()</code>. Timings are single-run
+measurements, and equality does not cover file/network effects.</p>
+</div>
+<div id="results-and-plots" class="section level2">
+<h2>Results and plots</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>action <span class="ot">&lt;-</span> <span class="fu">ravel_preview_code</span>(<span class="st">&quot;mean(c(3, 5, 7))&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">ravel_run_code</span>(action, <span class="at">approve =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>ref <span class="ot">&lt;-</span> <span class="fu">ravel_result_reference</span>(action<span class="sc">$</span>id, <span class="st">&quot;Mean value&quot;</span>, <span class="at">inputs =</span> <span class="fu">list</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">7</span>)))</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>ref<span class="sc">$</span>inline</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;`r local({ mean(c(3, 5, 7)) })`&quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">ravel_report_check</span>(<span class="fu">list</span>(ref), <span class="at">inputs =</span> <span class="fu">list</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">8</span>)))<span class="sc">$</span>results[[<span class="dv">1</span>]]<span class="sc">$</span>status</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot;stale&quot;</span></span></code></pre></div>
+<p><code>ravel_draft_quarto_section(references = list(ref))</code>
+includes recorded references. Inline expressions rerun the reviewed code
+when the report renders. Ensure its dependencies are reproducible and
+review side effects before rendering. Stale checks cover explicitly
+fingerprinted inputs only. Report checks identify cache/freeze settings
+and numerical lines for review; they do not claim to verify arbitrary
+natural-language assertions.</p>
+<p><code>ravel_summarize_plot(plot)</code> describes a selected
+<code>ggplot</code> using optional <code>ggplot2</code>, without
+including raw plot data. <code>ravel_stage_plot_export()</code> stages a
+PNG/PDF export with explicit dimensions and file undo support.
+<code>ravel_image_attachment(path)</code> selects an existing PNG/JPEG
+of at most 5 MB; put up to four attachments in
+<code>context$images</code> and inspect
+<code>ravel_context_preview(context)</code> before sending. Attachments
+are implemented for OpenAI API, Anthropic API, and vision-capable local
+Ollama models. Selected model support is separate from adapter support.
+CLI and Gemini attachments are rejected.</p>
+<p><code>ravel_table_context()</code> uses optional <code>dbplyr</code>
+to render a lazy table’s SQL and column names without collecting rows.
+Query execution and aggregates remain explicit reviewed code. Ravel does
+not automatically migrate a data pipeline.</p>
+</div>
+<div id="files-and-outgoing-context" class="section level2">
+<h2>Files and outgoing context</h2>
+<p><code>ravel_stage_patch(path, edits, select)</code> previews selected
+line replacements. File fingerprints reject changes made after preview.
+File writes, patches, and plot exports record their original bytes in
+session memory for <code>ravel_stage_undo(action_id)</code>. Undo also
+checks the current fingerprint, requires approval, and restores only a
+tracked file change. It cannot reverse arbitrary R code, database
+changes, or remote calls. Patches write UTF-8 text lines and may
+normalize line endings; undo restores original bytes.</p>
+<p>Schema-only context is the default. Use
+<code>ravel_set_context_policy()</code> to choose column/object
+exclusions and whether samples can be included.
+<code>.ravelignore</code> supports positive glob patterns and directory
+prefixes; negation rules are not implemented. Files with common secret
+extensions are excluded by default. When column exclusions are active,
+model, plot, and lazy-table summaries are omitted conservatively.
+Credential masking is best-effort. It cannot guarantee that arbitrary
+console output, user prompts, or prior chat messages contain no
+sensitive information. Review outgoing context and conversations before
+sharing.</p>
+<p><code>ravel_remember(key, text)</code> records an explicit project
+decision in session memory.
+<code>ravel_project_memory(forget = key)</code> removes it. Decisions
+are scoped to the normalized project path and are never inferred or
+saved automatically. <code>ravel_search_docs(query)</code> returns local
+text passages with paths and line numbers. Set
+<code>retrieve_project_docs = TRUE</code> only when those passages
+should be included in requests. Retrieval honors ignore patterns and has
+file/size limits; it uses literal text search without an embedding
+service.</p>
+</div>
+<div id="chat-and-providers" class="section level2">
+<h2>Chat and providers</h2>
+<p>Chat runs in a child process so the addin remains responsive.
+Streaming is implemented for OpenAI API, Anthropic API, and Ollama.
+Other transports return a complete reply. Cancellation terminates the
+worker tree, and timeouts bound the local wait; a remote provider may
+already have performed work or billed usage. Remote MCP continuation
+retains its existing explicit approval flow.</p>
+<p>Markdown rendering uses optional <code>commonmark</code>, neutralizes
+raw HTML, removes image tags, and restricts links. Without
+<code>commonmark</code>, replies remain plain text.</p>
+<p>Ollama accepts only loopback HTTP endpoints and existing local model
+names. Cloud identifiers and server-reported remote routes are rejected;
+no model is downloaded and no cloud fallback occurs. For server-wide
+offline behavior, disable Ollama cloud features as documented by Ollama.
+Discovery contacts the server only when explicitly requested.</p>
+<p><code>ravel_provider_capabilities()</code> distinguishes implemented
+transport features from model verification.
+<code>ravel_discover_local_model()</code> returns server-reported local
+model capabilities. Other model capabilities are not advertised as
+live-verified.</p>
+<p>Usage comes from provider responses when available, otherwise it is
+marked unavailable. Prices are never silently fetched or assumed:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">ravel_set_setting</span>(<span class="st">&quot;model_prices&quot;</span>, <span class="fu">list</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="st">&quot;anthropic/your-model&quot;</span> <span class="ot">=</span> <span class="fu">list</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>    <span class="at">input_per_million =</span> <span class="dv">3</span>, <span class="at">output_per_million =</span> <span class="dv">15</span>, <span class="at">currency =</span> <span class="st">&quot;USD&quot;</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  )</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>))</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">ravel_set_setting</span>(<span class="st">&quot;max_request_cost&quot;</span>, <span class="fl">0.10</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="fu">ravel_set_setting</span>(<span class="st">&quot;max_output_tokens&quot;</span>, <span class="dv">1500</span><span class="dt">L</span>)</span></code></pre></div>
+<p>These example rates are illustrative, not current provider prices.
+Preflight estimates use supplied rates and a conservative text-size
+estimate. They are not billing guarantees. CLI budgets and image/MCP
+charge estimation are rejected rather than assumed. OpenAI automatic CLI
+fallback is disabled when a budget or image attachment is present.</p>
+</div>
+<div id="feature-map" class="section level2">
+<h2>Feature map</h2>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Requested update</th>
+<th>Main entry points</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Transformation explanations</td>
+<td><code>ravel_compare_data()</code>,
+<code>ravel_join_audit()</code></td>
+</tr>
+<tr class="even">
+<td>2. Data health and checks</td>
+<td><code>ravel_data_health()</code>,
+<code>ravel_validation_code()</code></td>
+</tr>
+<tr class="odd">
+<td>3. Error to reproducible example</td>
+<td><code>ravel_stage_reprex()</code></td>
+</tr>
+<tr class="even">
+<td>4. Computed diagnostics</td>
+<td><code>ravel_diagnose_model()</code></td>
+</tr>
+<tr class="odd">
+<td>5. Predictions and contrasts</td>
+<td><code>ravel_model_effects()</code></td>
+</tr>
+<tr class="even">
+<td>6. Traceable report values</td>
+<td><code>ravel_result_reference()</code>,
+<code>ravel_report_check()</code></td>
+</tr>
+<tr class="odd">
+<td>7. Reproducibility checks</td>
+<td><code>ravel_reproducibility_check()</code></td>
+</tr>
+<tr class="even">
+<td>8. Pipeline inspection</td>
+<td><code>ravel_targets_context()</code>,
+<code>ravel_stage_targets_inspection()</code></td>
+</tr>
+<tr class="odd">
+<td>9. Plot context and export</td>
+<td><code>ravel_summarize_plot()</code>,
+<code>ravel_stage_plot_export()</code></td>
+</tr>
+<tr class="even">
+<td>10. Large-data context</td>
+<td><code>ravel_table_context()</code></td>
+</tr>
+<tr class="odd">
+<td>11. Measured profiling</td>
+<td><code>ravel_stage_profile()</code></td>
+</tr>
+<tr class="even">
+<td>12. Responsive chat</td>
+<td><code>ravel_start_chat()</code>, <code>ravel_poll_chat()</code>,
+<code>ravel_cancel_chat()</code></td>
+</tr>
+<tr class="odd">
+<td>13. Reviewable edits and undo</td>
+<td><code>ravel_stage_patch()</code>,
+<code>ravel_stage_undo()</code></td>
+</tr>
+<tr class="even">
+<td>14. Outgoing context controls</td>
+<td><code>ravel_set_context_policy()</code>,
+<code>ravel_context_preview()</code></td>
+</tr>
+<tr class="odd">
+<td>15. Project decisions and citations</td>
+<td><code>ravel_remember()</code>, <code>ravel_search_docs()</code></td>
+</tr>
+<tr class="even">
+<td>16. Local models</td>
+<td>Ollama adapter and <code>ravel_discover_local_model()</code></td>
+</tr>
+<tr class="odd">
+<td>17. Capabilities and usage</td>
+<td><code>ravel_provider_capabilities()</code>,
+<code>ravel_usage_summary()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Normal package tests and vignettes do not contact providers, require
+credentials, download models, or require an IDE. Optional integrations
+report missing packages clearly. Live service checks are separate,
+explicitly initiated operations.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

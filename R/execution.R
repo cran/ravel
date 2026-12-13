@@ -83,24 +83,27 @@ ravel_apply_action <- function(action,
       }
     ))
   }
+  if (!approve) {
+    reviewed <- ravel_runtime_state()$pending_actions[[action$id]]
+    if (is.null(reviewed) || !identical(reviewed$status, action$status) ||
+          !identical(reviewed$review_hash, ravel_action_review_hash(action))) {
+      cli::cli_abort("Action changed or was already resolved; review and approve it again.")
+    }
+  }
 
   mcp_approved <- is_mcp_approval && (isTRUE(approve) || identical(action$status, "approved"))
   action$status <- "running"
   ravel_stage_action(action)
 
-  result <- switch(
-    action$type,
+  result <- tryCatch(switch(action$type,
     run_code = ravel_capture_eval(action$payload$code, envir = envir),
-    write_file = {
-      ravel_assert_file_allowed(action, allow_outside_project = allow_outside_project)
-      ravel_write_file_text(action$payload$path, action$payload$text, append = FALSE)
-      list(success = TRUE, path = action$payload$path)
-    },
-    append_file = {
-      ravel_assert_file_allowed(action, allow_outside_project = allow_outside_project)
-      ravel_write_file_text(action$payload$path, action$payload$text, append = TRUE)
-      list(success = TRUE, path = action$payload$path)
-    },
+    write_file = ravel_apply_file_change(action, allow_outside_project),
+    append_file = ravel_apply_file_change(action, allow_outside_project),
+    patch_file = ravel_apply_file_change(action, allow_outside_project),
+    undo_file = ravel_apply_file_change(action, allow_outside_project),
+    export_plot = ravel_apply_file_change(action, allow_outside_project),
+    clean_run = ravel_clean_run(action$payload),
+    profile_code = ravel_profile_run(action$payload),
     draft_quarto = {
       list(success = TRUE, text = action$payload$text)
     },
@@ -109,10 +112,23 @@ ravel_apply_action <- function(action,
       approve = mcp_approved
     ),
     cli::cli_abort("Unsupported action type: {.val {action$type}}.")
-  )
+  ), error = function(e) {
+    action$status <- "failed"
+    ravel_stage_action(action)
+    ravel_log_action(action, list(success = FALSE, error = conditionMessage(e)))
+    stop(e)
+  })
 
   action$status <- if (isTRUE(result$success)) "completed" else "failed"
   ravel_stage_action(action)
+  if (isTRUE(result$success) && identical(action$type, "run_code")) {
+    state <- ravel_runtime_state()
+    state$execution_results[[action$id]] <- list(
+      value = result$value, code = action$payload$code,
+      executed_at = format(Sys.time(), tz = "UTC", usetz = TRUE)
+    )
+    ravel_set_runtime_state(state)
+  }
 
   if (!is.null(result$output)) {
     ravel_console_append(c(result$output, result$messages, result$warnings, result$error))
